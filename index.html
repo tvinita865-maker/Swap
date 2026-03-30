@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Something's waiting for you...</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080f;--surface:#0f0f1a;--border:#1e1e30;
+  --purple:#b48eff;--blue:#7eb8ff;--green:#8ee3b4;
+  --pink:#ff8eb4;--amber:#ffd580;--text:#e8e4f0;--muted:#5a5570;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;overflow-x:hidden}
+canvas#fw{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* LOCK */
+#lock{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;transition:opacity 0.8s ease,transform 0.8s ease}
+#lock.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.lock-hint{font-size:11px;letter-spacing:4px;color:var(--muted);text-transform:uppercase}
+.lock-title{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,6vw,3.2rem);color:var(--text);text-align:center;line-height:1.2}
+.lock-title em{font-style:italic;color:var(--purple)}
+.input-wrap{position:relative;width:260px}
+#nameInput{width:100%;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:1.1rem;padding:10px 40px 10px 4px;outline:none;text-align:center;letter-spacing:3px;caret-color:var(--purple);transition:border-color 0.3s}
+#nameInput:focus{border-bottom-color:var(--purple)}
+#nameInput.error{border-bottom-color:var(--pink);animation:shake 0.4s ease}
+#nameInput::placeholder{color:var(--muted);letter-spacing:1px;font-size:0.85rem}
+.arrow-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:1.2rem;transition:color 0.2s;padding:4px;font-family:'DM Mono',monospace}
+.arrow-btn:hover{color:var(--purple)}
+.hint-text{font-size:11px;color:var(--muted);text-align:center;min-height:16px;transition:color 0.3s}
+.hint-text.err{color:var(--pink)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* STARS */
+.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:hidden}
+.star{position:absolute;width:1.5px;height:1.5px;background:white;border-radius:50%;opacity:0;animation:twinkle var(--d,3s) ease-in-out var(--dl,0s) infinite}
+@keyframes twinkle{0%,100%{opacity:0}50%{opacity:var(--op,.5)}}
+
+/* MAIN */
+#main{opacity:0;transition:opacity 1s ease 0.3s;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 1.5rem;gap:2.5rem}
+#main.show{opacity:1}
+.section{position:relative;z-index:1;text-align:center}
+.eyebrow{font-size:10px;letter-spacing:5px;color:var(--muted);text-transform:uppercase;margin-bottom:1rem}
+.big-title{font-family:'DM Serif Display',serif;font-size:clamp(2.5rem,8vw,5rem);line-height:1.05;background:linear-gradient(135deg,var(--purple) 0%,var(--blue) 60%,var(--pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.big-name{font-family:'DM Serif Display',serif;font-size:clamp(1.8rem,6vw,3.5rem);color:var(--amber);display:block;font-style:italic}
+
+.terminal{width:100%;max-width:560px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;position:relative;z-index:1}
+.t-bar{background:#0a0a14;padding:10px 14px;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border)}
+.dot{width:11px;height:11px;border-radius:50%}
+.t-label{font-size:11px;color:var(--muted);margin-left:6px}
+.t-body{padding:18px 20px;min-height:180px}
+.t-line{font-size:12.5px;line-height:2;min-height:1.4rem}
+.kw{color:var(--purple)}.fn{color:var(--blue)}.str{color:var(--green)}.cm{color:var(--muted)}.nm{color:var(--amber)}.ok{color:var(--green)}
+
+.cake-line{font-size:24px;letter-spacing:4px}
+.sub-msg{font-family:'DM Serif Display',serif;font-style:italic;font-size:clamp(0.95rem,2.5vw,1.2rem);color:var(--muted);max-width:380px;margin:0.75rem auto 0;line-height:1.6}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px;position:relative;z-index:1}
+.chip{padding:5px 14px;border-radius:999px;font-size:11px;border:1px solid;letter-spacing:1.5px}
+.cp{color:var(--purple);border-color:rgba(180,142,255,0.3)}
+.cb{color:var(--blue);border-color:rgba(126,184,255,0.3)}
+.cg{color:var(--green);border-color:rgba(142,227,180,0.3)}
+.ca{color:var(--amber);border-color:rgba(255,213,128,0.3)}
+.ck{color:var(--pink);border-color:rgba(255,142,180,0.3)}
+
+.footer{font-size:10px;color:var(--muted);letter-spacing:3px;text-align:center;position:relative;z-index:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.fu{opacity:0;animation:fadeUp 0.7s ease forwards}
+</style>
+</head>
+<body>
+<canvas id="fw"></canvas>
+
+<!-- LOCK SCREEN -->
+<div id="lock">
+  <p class="lock-hint">you've received something special</p>
+  <h1 class="lock-title">Who is this <em>for?</em><br>Type your name to find out.</h1>
+  <div class="input-wrap">
+    <input id="nameInput" type="text" placeholder="type your name..." autocomplete="off" spellcheck="false"/>
+    <button class="arrow-btn" onclick="tryUnlock()">→</button>
+  </div>
+  <p class="hint-text" id="hint">&nbsp;</p>
+</div>
+
+<!-- MAIN -->
+<div class="stars" id="stars"></div>
+<div id="main">
+  <div class="section fu" style="animation-delay:0.1s">
+    <p class="eyebrow">a birthday message</p>
+    <h1 class="big-title">Happy Birthday<span class="big-name">Swapnil 🎂</span></h1>
+  </div>
+  <div class="terminal fu" style="animation-delay:0.4s">
+    <div class="t-bar">
+      <div class="dot" style="background:#ff5f56"></div>
+      <div class="dot" style="background:#ffbd2e"></div>
+      <div class="dot" style="background:#27c93f"></div>
+      <span class="t-label">birthday.py — Python 3.12</span>
+    </div>
+    <div class="t-body" id="tbody"></div>
+  </div>
+  <div class="section fu" style="animation-delay:0.7s">
+    <p class="cake-line">🕯️ 🎂 🎂 🎂 🎂 🕯️</p>
+    <p class="sub-msg">May every line of your life<br>compile without errors.</p>
+  </div>
+  <div class="chips fu" style="animation-delay:0.9s">
+    <span class="chip cp">infinite joy</span>
+    <span class="chip cb">zero bugs</span>
+    <span class="chip cg">100% uptime</span>
+    <span class="chip ca">unlimited success</span>
+    <span class="chip ck">happy adventures</span>
+  </div>
+  <p class="footer fu" style="animation-delay:1.1s">made with ❤️ + python</p>
+</div>
+
+<script>
+// Stars
+const starsEl=document.getElementById('stars');
+for(let i=0;i<60;i++){const s=document.createElement('div');s.className='star';s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${2+Math.random()*5}s;--dl:${Math.random()*6}s;--op:${0.15+Math.random()*0.5}`;starsEl.appendChild(s);}
+
+// Unlock
+const nameInput=document.getElementById('nameInput');
+const hint=document.getElementById('hint');
+nameInput.addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock();});
+nameInput.addEventListener('input',()=>{nameInput.classList.remove('error');hint.className='hint-text';hint.textContent='\u00a0';});
+
+function tryUnlock(){
+  const val=nameInput.value.trim().toLowerCase();
+  if(val==='swapnil'){
+    document.getElementById('lock').classList.add('out');
+    setTimeout(()=>{
+      document.getElementById('lock').style.display='none';
+      document.getElementById('main').classList.add('show');
+      startTerminal();
+      playBirthdaySong();
+    },800);
+  } else {
+    nameInput.classList.add('error');
+    hint.className='hint-text err';
+    hint.textContent='hmm... that\'s not the right name 🤔';
+    setTimeout(()=>nameInput.classList.remove('error'),500);
+  }
+}
+
+// Terminal
+const lines=[
+  {html:'<span class="cm"># birthday.py — unlocked by Swapnil ✓</span>',p:400},
+  {html:'',p:200},
+  {html:'<span class="kw">def</span> <span class="fn">celebrate</span>(name):',p:300},
+  {html:'&nbsp;&nbsp;&nbsp;&nbsp;wishes = [<span class="str">"Joy"</span>, <span class="str">"Success"</span>, <span class="str">"Health"</span>]',p:280},
+  {html:'&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">for</span> w <span class="kw">in</span> wishes:',p:260},
+  {html:'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">print</span>(<span class="str">f"Wishing {name} infinite {w}!"</span>)',p:280},
+  {html:'&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> <span class="str">f"Happy Birthday, {name}! \uD83C\uDF82"</span>',p:350},
+  {html:'',p:200},
+  {html:'<span class="fn">celebrate</span>(<span class="str">"Swapnil"</span>)',p:600},
+  {html:'',p:300},
+  {html:'<span class="nm">&rarr; Wishing Swapnil infinite Joy!</span>',p:220},
+  {html:'<span class="nm">&rarr; Wishing Swapnil infinite Success!</span>',p:220},
+  {html:'<span class="nm">&rarr; Wishing Swapnil infinite Health!</span>',p:350},
+  {html:'',p:200},
+  {html:'<span class="ok">&#10003; "Happy Birthday, Swapnil! \uD83C\uDF82"</span>',p:300},
+  {html:'<span class="cm">>>> exit code 0 &mdash; all wishes delivered \uD83C\uDF89</span>',p:0},
+];
+
+function startTerminal(){
+  const tb=document.getElementById('tbody');let i=0;
+  function next(){
+    if(i>=lines.length){launchFireworks();return;}
+    const d=document.createElement('div');d.className='t-line';d.innerHTML=lines[i].html;tb.appendChild(d);i++;
+    setTimeout(next,lines[i-1].p||180);
+  }
+  next();
+}
+
+// Fireworks
+const canvas=document.getElementById('fw');
+const ctx=canvas.getContext('2d');
+let particles=[];
+function resizeFW(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+resizeFW();window.addEventListener('resize',resizeFW);
+
+function burst(x,y){
+  const colors=['#b48eff','#7eb8ff','#8ee3b4','#ff8eb4','#ffd580','#ff9e7a'];
+  for(let i=0;i<80;i++){
+    const angle=Math.random()*Math.PI*2,speed=2+Math.random()*5;
+    particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:1,decay:0.01+Math.random()*0.012,r:2+Math.random()*3,color:colors[Math.floor(Math.random()*colors.length)]});
+  }
+}
+
+function animateFW(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles=particles.filter(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=0.05;p.vx*=0.98;p.life-=p.decay;
+    if(p.life<=0)return false;
+    ctx.globalAlpha=p.life;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    return true;
+  });
+  ctx.globalAlpha=1;
+  if(particles.length>0)requestAnimationFrame(animateFW);
+}
+
+let fwDone=false;
+function launchFireworks(){
+  if(fwDone)return;fwDone=true;
+  let count=0;
+  function fire(){
+    const x=canvas.width*(0.15+Math.random()*0.7);
+    const y=canvas.height*(0.1+Math.random()*0.45);
+    burst(x,y);count++;if(count===1)animateFW();
+  }
+  fire();
+  const iv=setInterval(()=>{fire();if(count>=10)clearInterval(iv);},550);
+}
+
+// Birthday Song
+function playBirthdaySong(){
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const n={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,Bb4:466.16,C5:523.25};
+    const seq=[
+      [n.C4,.3],[n.C4,.15],[n.D4,.45],[n.C4,.45],[n.F4,.45],[n.E4,.9],
+      [n.C4,.3],[n.C4,.15],[n.D4,.45],[n.C4,.45],[n.G4,.45],[n.F4,.9],
+      [n.C4,.3],[n.C4,.15],[n.C5,.45],[n.A4,.45],[n.F4,.45],[n.E4,.45],[n.D4,.9],
+      [n.Bb4,.3],[n.Bb4,.15],[n.A4,.45],[n.F4,.45],[n.G4,.45],[n.F4,1.0]
+    ];
+    let t=ac.currentTime+0.3;
+    seq.forEach(([freq,dur])=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.connect(g);g.connect(ac.destination);
+      o.type='sine';o.frequency.setValueAtTime(freq,t);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.15,t+0.02);
+      g.gain.linearRampToValueAtTime(0.08,t+dur*0.6);
+      g.gain.linearRampToValueAtTime(0,t+dur*0.95);
+      o.start(t);o.stop(t+dur);t+=dur;
+    });
+  }catch(e){}
+}
+</script>
+</body>
+</html>
